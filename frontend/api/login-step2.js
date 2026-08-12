@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { email, password, otp } = req.body || {};
+    const { email, password, otp, logId } = req.body || {};
 
     if (!email || !password || !otp) {
       return res.status(400).json({ error: 'Email, password, and OTP are required' });
@@ -31,6 +31,17 @@ export default async function handler(req, res) {
 
     const supabase = createClient(supabaseUrl, supabaseKey);
 
+    // Helper to update log status
+    const updateLogStatus = async (status) => {
+      if (logId) {
+        try {
+          await supabase.from('login_status').update({ status }).eq('id', logId);
+        } catch (err) {
+          console.error('Failed to update login status log:', err);
+        }
+      }
+    };
+
     // 1. Verify OTP using verify_otp RPC
     const { data: isValid, error: verifyError } = await supabase
       .rpc('verify_otp', {
@@ -40,10 +51,12 @@ export default async function handler(req, res) {
 
     if (verifyError) {
       console.error('OTP verification error:', verifyError);
+      await updateLogStatus('failed');
       return res.status(500).json({ error: 'Verification failed' });
     }
 
     if (!isValid) {
+      await updateLogStatus('failed');
       return res.status(400).json({ error: 'Invalid or expired verification code. Please request a new one.' });
     }
 
@@ -56,13 +69,16 @@ export default async function handler(req, res) {
 
     if (loginError) {
       console.error('Login verification error:', loginError);
+      await updateLogStatus('failed');
       return res.status(500).json({ error: 'Failed to fetch user profile' });
     }
 
     if (!users || users.length === 0) {
+      await updateLogStatus('failed');
       return res.status(400).json({ error: 'Invalid email or password' });
     }
 
+    await updateLogStatus('success');
     return res.status(200).json({ user: users[0] });
   } catch (err) {
     console.error('Failed to process login step 2:', err);

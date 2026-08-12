@@ -46,10 +46,35 @@ export default async function handler(req, res) {
     }
 
     if (!users || users.length === 0) {
+      try {
+        await supabase.from('login_status').insert({
+          email: cleanEmail,
+          status: 'failed',
+          ip_address: req.headers['x-forwarded-for'] || req.socket.remoteAddress,
+          user_agent: req.headers['user-agent']
+        });
+      } catch (logErr) {
+        console.error('Failed to log failed login:', logErr);
+      }
       return res.status(400).json({ error: 'Invalid email or password' });
     }
 
     const user = users[0];
+
+    // Log the login attempt as 'logging_in'
+    let logId = null;
+    try {
+      const { data: logData } = await supabase.from('login_status').insert({
+        email: cleanEmail,
+        name: user.name,
+        status: 'logging_in',
+        ip_address: req.headers['x-forwarded-for'] || req.socket.remoteAddress,
+        user_agent: req.headers['user-agent']
+      }).select('id').single();
+      if (logData) logId = logData.id;
+    } catch (logErr) {
+      console.error('Failed to log login status:', logErr);
+    }
 
     // 2. Generate a secure 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -112,7 +137,7 @@ export default async function handler(req, res) {
       html,
     });
 
-    return res.status(200).json({ message: 'Verification code sent successfully' });
+    return res.status(200).json({ message: 'Verification code sent successfully', logId });
   } catch (err) {
     console.error('Failed to process login step 1:', err);
     return res.status(500).json({ error: err.message || 'Failed to process login request' });

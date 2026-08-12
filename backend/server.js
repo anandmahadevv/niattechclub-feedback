@@ -216,10 +216,35 @@ app.post(['/api/login-step1', '/login-step1'], async (req, res) => {
     }
 
     if (!users || users.length === 0) {
+      try {
+        await supabase.from('login_status').insert({
+          email: email.toLowerCase().trim(),
+          status: 'failed',
+          ip_address: req.headers['x-forwarded-for'] || req.socket.remoteAddress,
+          user_agent: req.headers['user-agent']
+        });
+      } catch (logErr) {
+        console.error('Failed to log failed login:', logErr);
+      }
       return res.status(400).json({ error: 'Invalid email or password' });
     }
 
     const user = users[0];
+
+    // Log the login attempt as 'logging_in'
+    let logId = null;
+    try {
+      const { data: logData } = await supabase.from('login_status').insert({
+        email: email.toLowerCase().trim(),
+        name: user.name,
+        status: 'logging_in',
+        ip_address: req.headers['x-forwarded-for'] || req.socket.remoteAddress,
+        user_agent: req.headers['user-agent']
+      }).select('id').single();
+      if (logData) logId = logData.id;
+    } catch (logErr) {
+      console.error('Failed to log login status:', logErr);
+    }
 
     // 2. Generate a secure 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -274,7 +299,7 @@ app.post(['/api/login-step1', '/login-step1'], async (req, res) => {
       `
     });
 
-    res.status(200).json({ message: 'Verification code sent successfully', data });
+    res.status(200).json({ message: 'Verification code sent successfully', logId, data });
   } catch (error) {
     console.error('Error in login step 1:', error);
     res.status(500).json({ error: 'Failed to send login verification code' });
@@ -282,11 +307,22 @@ app.post(['/api/login-step1', '/login-step1'], async (req, res) => {
 });
 
 app.post(['/api/login-step2', '/login-step2'], async (req, res) => {
-  const { email, password, otp } = req.body;
+  const { email, password, otp, logId } = req.body;
 
   if (!email || !password || !otp) {
     return res.status(400).json({ error: 'Email, password, and OTP are required' });
   }
+
+  // Helper to update log status
+  const updateLogStatus = async (status) => {
+    if (logId) {
+      try {
+        await supabase.from('login_status').update({ status }).eq('id', logId);
+      } catch (err) {
+        console.error('Failed to update login status log:', err);
+      }
+    }
+  };
 
   try {
     // 1. Verify OTP
@@ -297,10 +333,12 @@ app.post(['/api/login-step2', '/login-step2'], async (req, res) => {
 
     if (verifyError) {
       console.error('OTP verification error:', verifyError);
+      await updateLogStatus('failed');
       return res.status(500).json({ error: 'Failed to verify OTP' });
     }
 
     if (!isValid) {
+      await updateLogStatus('failed');
       return res.status(400).json({ error: 'Invalid or expired OTP' });
     }
 
@@ -313,16 +351,20 @@ app.post(['/api/login-step2', '/login-step2'], async (req, res) => {
 
     if (loginError) {
       console.error('Fetch profile error:', loginError);
+      await updateLogStatus('failed');
       return res.status(500).json({ error: 'Failed to retrieve profile data' });
     }
 
     if (!users || users.length === 0) {
+      await updateLogStatus('failed');
       return res.status(400).json({ error: 'Invalid credentials' });
     }
 
+    await updateLogStatus('success');
     res.status(200).json({ user: users[0] });
   } catch (error) {
     console.error('Error in login step 2:', error);
+    await updateLogStatus('failed');
     res.status(500).json({ error: 'Internal server error during authentication' });
   }
 });
