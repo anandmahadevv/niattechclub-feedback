@@ -25,8 +25,49 @@ export default function Admin() {
   const { user, loading, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isAdminState, setIsAdminState] = useState<boolean | null>(null);
 
-  if (loading) {
+  const ADMIN_EMAILS = [
+    "anandgowda82961@gmail.com",
+    "dineshyr2904@gmail.com",
+    "dshenoyh@gmail.com"
+  ];
+
+  useEffect(() => {
+    const checkAdminStatus = async () => {
+      if (!user) {
+        setIsAdminState(false);
+        return;
+      }
+      
+      const isHardcodedAdmin = ADMIN_EMAILS.includes(user.email);
+      if (isHardcodedAdmin) {
+        setIsAdminState(true);
+        return;
+      }
+      
+      try {
+        const { data, error } = await supabase
+          .from("admin_emails")
+          .select("email");
+        
+        if (data && !error) {
+          const fetchedEmails = data.map(d => d.email);
+          const isDbAdmin = fetchedEmails.includes(user.email);
+          setIsAdminState(isDbAdmin);
+        } else {
+          setIsAdminState(false);
+        }
+      } catch (err) {
+        console.error("Failed to check admin status:", err);
+        setIsAdminState(false);
+      }
+    };
+    
+    checkAdminStatus();
+  }, [user]);
+
+  if (loading || isAdminState === null) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50 w-full px-4">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gray-900"></div>
@@ -34,18 +75,11 @@ export default function Admin() {
     );
   }
 
-  const ADMIN_EMAILS = [
-    "anandgowda82961@gmail.com",
-    "dineshyr2904@gmail.com",
-    "dshenoyh@gmail.com"
-  ];
-  const isAdmin = user && ADMIN_EMAILS.includes(user.email);
-
   const handleLogout = async () => {
     await signOut();
   };
 
-  if (!isAdmin) {
+  if (!isAdminState) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50 w-full px-4">
         <div className="bg-white p-8 rounded-3xl shadow-lg border border-gray-100 max-w-md w-full animate-in fade-in zoom-in-95 duration-300">
@@ -163,6 +197,12 @@ export default function Admin() {
             icon="fa-folder-open"
             label="Resources"
           />
+          <SidebarButton 
+            active={activeTab === "activity"} 
+            onClick={() => { setActiveTab("activity"); setIsSidebarOpen(false); }}
+            icon="fa-history"
+            label="Activity & Logs"
+          />
         </nav>
 
         <div className="p-4 border-t border-gray-100 bg-white">
@@ -205,6 +245,7 @@ export default function Admin() {
           {activeTab === "members" && <MembersTab />}
           {activeTab === "communications" && <CommunicationsTab />}
           {activeTab === "resources" && <ResourcesTab />}
+          {activeTab === "activity" && <ActivityTab />}
         </div>
       </main>
     </div>
@@ -1149,6 +1190,341 @@ function ResourcesTab() {
                 </tr>
               ))}
               {learning.length === 0 && <tr><td colSpan={4} className="p-8 text-center text-gray-500">No learning materials found in database.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ActivityTab() {
+  const [logs, setLogs] = useState<any[]>([]);
+  const [usersList, setUsersList] = useState<any[]>([]);
+  const [admins, setAdmins] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [newAdminEmail, setNewAdminEmail] = useState("");
+  const [isAddingAdmin, setIsAddingAdmin] = useState(false);
+  const [searchUser, setSearchUser] = useState("");
+
+  const fetchData = async (isFirstLoad = false) => {
+    if (isFirstLoad) setLoading(true);
+    try {
+      // 1. Fetch Login Logs (sorted by login_time desc)
+      const { data: logsData } = await supabase
+        .from('login_status')
+        .select('*')
+        .order('login_time', { ascending: false })
+        .limit(100);
+      setLogs(logsData || []);
+
+      // 2. Fetch Registered Users
+      const { data: usersData } = await supabase
+        .from('use_auth')
+        .select('id, name, email, roll_number, department, github_username, created_at')
+        .order('created_at', { ascending: false });
+      setUsersList(usersData || []);
+
+      // 3. Fetch Admin Emails
+      const { data: adminsData } = await supabase
+        .from('admin_emails')
+        .select('*')
+        .order('created_at', { ascending: false });
+      setAdmins(adminsData || []);
+    } catch (err) {
+      console.error("Failed to fetch activity data:", err);
+    } finally {
+      if (isFirstLoad) setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData(true);
+
+    // Set up real-time subscription for login_status table
+    const subscription = supabase
+      .channel('login_status_realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'login_status' }, () => {
+        fetchData(false);
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(subscription);
+    };
+  }, []);
+
+  const handleAddAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAdminEmail.trim()) return;
+    setIsAddingAdmin(true);
+    try {
+      const emailLower = newAdminEmail.toLowerCase().trim();
+      const { error } = await supabase
+        .from('admin_emails')
+        .insert({ email: emailLower });
+      if (error) throw error;
+      setNewAdminEmail("");
+      fetchData();
+      const { toast } = await import('sonner');
+      toast.success("Admin email added successfully!");
+    } catch (err: any) {
+      const { toast } = await import('sonner');
+      toast.error(err.message || "Failed to add admin email");
+    } finally {
+      setIsAddingAdmin(false);
+    }
+  };
+
+  const handleRemoveAdmin = async (email: string) => {
+    if (window.confirm(`Are you sure you want to remove ${email} from admins?`)) {
+      try {
+        const { error } = await supabase
+          .from('admin_emails')
+          .delete()
+          .eq('email', email);
+        if (error) throw error;
+        fetchData();
+        const { toast } = await import('sonner');
+        toast.success("Admin email removed successfully!");
+      } catch (err: any) {
+        const { toast } = await import('sonner');
+        toast.error(err.message || "Failed to remove admin email");
+      }
+    }
+  };
+
+  const filteredUsers = usersList.filter(u => 
+    u.name.toLowerCase().includes(searchUser.toLowerCase()) ||
+    u.email.toLowerCase().includes(searchUser.toLowerCase()) ||
+    u.roll_number.toLowerCase().includes(searchUser.toLowerCase()) ||
+    u.department.toLowerCase().includes(searchUser.toLowerCase())
+  );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-12 w-full">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-red-600 animate-duration-1000"></div>
+        <span className="ml-3 text-sm text-gray-500 font-semibold">Loading Activity & Database logs...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900">Activity & Logs</h1>
+        <p className="text-sm text-gray-500 mt-1">Monitor real-time login activity, manage dynamic administrator emails, and view registered database profiles.</p>
+      </div>
+
+      {/* Grid of database info cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Database Info Card */}
+        <div className="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm">
+          <h3 className="text-lg font-bold mb-4 text-gray-800 flex items-center gap-2">
+            <i className="fas fa-database text-red-500"></i> Supabase Integration Details
+          </h3>
+          <div className="space-y-3 text-sm text-gray-600">
+            <div className="flex justify-between py-2 border-b border-gray-100">
+              <span className="font-semibold">Project Endpoint:</span>
+              <span className="font-mono text-xs select-all">{import.meta.env.VITE_SUPABASE_URL || 'https://dqugcftwqgqwnjkdsxmk.supabase.co'}</span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-gray-100">
+              <span className="font-semibold">Primary Auth Table:</span>
+              <span className="font-mono text-xs">public.use_auth</span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-gray-100">
+              <span className="font-semibold">Log Table:</span>
+              <span className="font-mono text-xs">public.login_status</span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-gray-100">
+              <span className="font-semibold">Admin Table:</span>
+              <span className="font-mono text-xs">public.admin_emails</span>
+            </div>
+            <div className="flex justify-between py-2">
+              <span className="font-semibold">Total Registered:</span>
+              <span className="font-bold text-gray-900">{usersList.length} users</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Dynamic Admin emails manager card */}
+        <div className="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 className="text-lg font-bold mb-4 text-gray-800 flex items-center gap-2">
+              <i className="fas fa-user-shield text-red-500"></i> Dynamic Admin Access Manager
+            </h3>
+            <form onSubmit={handleAddAdmin} className="flex gap-2 mb-4">
+              <input 
+                type="email" 
+                required
+                placeholder="Enter email to add admin"
+                value={newAdminEmail}
+                onChange={e => setNewAdminEmail(e.target.value)}
+                className="flex-1 border border-gray-200 px-4 py-2 text-sm rounded-xl outline-none focus:border-red-500"
+              />
+              <button 
+                type="submit" 
+                disabled={isAddingAdmin}
+                className="bg-gray-900 hover:bg-gray-800 disabled:opacity-50 text-white font-bold text-xs px-4 py-2 rounded-xl transition-colors"
+              >
+                {isAddingAdmin ? "Adding..." : "Add Admin"}
+              </button>
+            </form>
+          </div>
+          
+          <div className="overflow-y-auto max-h-36 divide-y divide-gray-100 border border-gray-100 rounded-2xl p-2 bg-gray-50/50">
+            {admins.map(admin => (
+              <div key={admin.email} className="flex justify-between items-center py-2 px-2 text-sm text-gray-700">
+                <span className="font-semibold truncate">{admin.email}</span>
+                <button 
+                  onClick={() => handleRemoveAdmin(admin.email)} 
+                  className="text-gray-400 hover:text-red-600 transition-colors p-1"
+                >
+                  <i className="fas fa-trash-alt text-xs"></i>
+                </button>
+              </div>
+            ))}
+            {admins.length === 0 && (
+              <div className="text-center py-4 text-xs text-gray-400">No database admins yet (using hardcoded fallbacks).</div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Login Activity Monitor */}
+      <div className="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm">
+        <div className="flex justify-between items-center mb-6">
+          <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+            <i className="fas fa-history text-red-500 animate-pulse"></i> Real-time Login Monitor
+          </h3>
+          <button 
+            onClick={() => fetchData(true)}
+            className="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1.5"
+          >
+            <i className="fas fa-sync-alt"></i> Refresh Logs
+          </button>
+        </div>
+
+        <div className="overflow-x-auto max-h-96 border border-gray-100 rounded-2xl">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
+                <th className="p-4 font-semibold">User</th>
+                <th className="p-4 font-semibold">Login Time</th>
+                <th className="p-4 font-semibold">Status</th>
+                <th className="p-4 font-semibold">Platform & IP</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 text-sm">
+              {logs.map((log) => {
+                let statusBadge = null;
+                if (log.status === 'success') {
+                  statusBadge = <span className="px-2 py-0.5 bg-green-50 text-green-700 text-xs font-bold rounded border border-green-200"><i className="fas fa-check-circle mr-1"></i>Success</span>;
+                } else if (log.status === 'logging_in') {
+                  statusBadge = <span className="px-2 py-0.5 bg-yellow-50 text-yellow-700 text-xs font-bold rounded border border-yellow-200 flex items-center gap-1 w-fit"><svg className="animate-spin w-3 h-3 text-yellow-600" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Logging In</span>;
+                } else {
+                  statusBadge = <span className="px-2 py-0.5 bg-red-50 text-red-700 text-xs font-bold rounded border border-red-200"><i className="fas fa-times-circle mr-1"></i>Failed</span>;
+                }
+
+                return (
+                  <tr key={log.id} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="p-4">
+                      <div className="font-semibold text-gray-900">{log.name || 'Anonymous'}</div>
+                      <div className="text-xs text-gray-400 font-medium">{log.email}</div>
+                    </td>
+                    <td className="p-4 text-gray-600 font-medium">
+                      {new Date(log.login_time).toLocaleString()}
+                    </td>
+                    <td className="p-4">
+                      {statusBadge}
+                    </td>
+                    <td className="p-4 text-gray-500 max-w-xs">
+                      <div className="text-xs font-mono font-bold text-gray-700">{log.ip_address || 'Unknown IP'}</div>
+                      <div className="text-[10px] truncate mt-0.5" title={log.user_agent}>{log.user_agent || 'Unknown UA'}</div>
+                    </td>
+                  </tr>
+                );
+              })}
+              {logs.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="p-8 text-center text-gray-400 font-medium">No login logs available yet. Make sure to run SQL setup script.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Registered Users list */}
+      <div className="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-6">
+          <div>
+            <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
+              <i className="fas fa-users-cog text-red-500"></i> Registered User Directory
+            </h3>
+            <p className="text-xs text-gray-500 mt-0.5">Explore registered member accounts ({filteredUsers.length} matches)</p>
+          </div>
+          <div className="flex gap-2">
+            <input 
+              type="text" 
+              placeholder="Search users..."
+              value={searchUser}
+              onChange={e => setSearchUser(e.target.value)}
+              className="border border-gray-200 px-3 py-1.5 text-xs rounded-xl outline-none focus:border-red-500"
+            />
+            <button 
+              onClick={() => exportCSV(usersList, "registered_users")}
+              className="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1"
+            >
+              <i className="fas fa-download"></i> Export
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto max-h-96 border border-gray-100 rounded-2xl">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 text-xs uppercase tracking-wider">
+                <th className="p-4 font-semibold">Name & Email</th>
+                <th className="p-4 font-semibold">Campus ID</th>
+                <th className="p-4 font-semibold">Department</th>
+                <th className="p-4 font-semibold">GitHub</th>
+                <th className="p-4 font-semibold">Join Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 text-sm">
+              {filteredUsers.map((u) => (
+                <tr key={u.id} className="hover:bg-gray-50/50 transition-colors">
+                  <td className="p-4">
+                    <div className="font-semibold text-gray-900">{u.name}</div>
+                    <div className="text-xs text-gray-400 font-medium">{u.email}</div>
+                  </td>
+                  <td className="p-4 text-gray-700 font-bold">
+                    {u.roll_number}
+                  </td>
+                  <td className="p-4 text-gray-600 font-medium">
+                    {u.department}
+                  </td>
+                  <td className="p-4 text-gray-600">
+                    {u.github_username ? (
+                      <a href={`https://github.com/${u.github_username}`} target="_blank" rel="noreferrer" className="text-blue-500 hover:underline flex items-center gap-1.5">
+                        <i className="fab fa-github"></i> @{u.github_username}
+                      </a>
+                    ) : (
+                      <span className="text-gray-400 text-xs font-normal">None linked</span>
+                    )}
+                  </td>
+                  <td className="p-4 text-gray-500">
+                    {new Date(u.created_at).toLocaleDateString()}
+                  </td>
+                </tr>
+              ))}
+              {filteredUsers.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-gray-400 font-medium">No registered users found.</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

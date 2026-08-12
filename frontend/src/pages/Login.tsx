@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../components/AuthContext";
 import { toast } from "sonner";
+import { supabase } from "../lib/supabase";
 
 // ─── SVG Icons ─────────────────────────────────────────────────────────────
 const IconMail = () => (
@@ -248,6 +249,7 @@ export default function Login() {
 
   const [loginStep, setLoginStep] = useState<'credentials' | 'otp'>('credentials');
   const [loginOtp, setLoginOtp] = useState("");
+  const [loginLogId, setLoginLogId] = useState<number | null>(null);
 
   const [formData, setFormData] = useState({
     email: "", password: "", confirmPassword: "", name: "", rollNumber: "", department: ""
@@ -266,6 +268,7 @@ export default function Login() {
     setResetData({ email: "", otp: "", newPassword: "" });
     setLoginStep('credentials');
     setLoginOtp('');
+    setLoginLogId(null);
   }, [isSignUp]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -348,6 +351,9 @@ export default function Login() {
               setLoading(false);
               return;
             }
+            if (result.logId) {
+              setLoginLogId(result.logId);
+            }
             setLoginStep('otp');
             toast.success("Verification code sent! Check your email inbox.", { id: toastId });
           } catch (apiErr: any) {
@@ -355,16 +361,52 @@ export default function Login() {
               throw apiErr;
             }
             console.warn("2FA API unavailable or non-JSON, attempting direct authentication fallback:", apiErr);
-            // Fallback to direct Supabase sign in if 2FA service endpoint is unavailable or returns non-JSON
-            await signIn(formData.email, formData.password);
-            toast.success("Signed in successfully.", { id: toastId });
-            navigate(redirect);
+            
+            // Log fallback attempt to Supabase
+            let fallbackLogId = null;
+            try {
+              const { data: logData } = await supabase.from('login_status').insert({
+                email: formData.email.toLowerCase().trim(),
+                status: 'logging_in',
+                user_agent: navigator.userAgent
+              }).select('id').single();
+              if (logData) fallbackLogId = logData.id;
+            } catch (lErr) {
+              console.error('Failed to log fallback start:', lErr);
+            }
+
+            try {
+              const user = await signIn(formData.email, formData.password);
+              if (fallbackLogId) {
+                try {
+                  await supabase.from('login_status').update({
+                    status: 'success',
+                    name: user.name
+                  }).eq('id', fallbackLogId);
+                } catch (dbErr) {
+                  console.error("Failed to update login status to success:", dbErr);
+                }
+              }
+              toast.success("Signed in successfully.", { id: toastId });
+              navigate(redirect);
+            } catch (authErr: any) {
+              if (fallbackLogId) {
+                try {
+                  await supabase.from('login_status').update({
+                    status: 'failed'
+                  }).eq('id', fallbackLogId);
+                } catch (dbErr) {
+                  console.error("Failed to update login status to failed:", dbErr);
+                }
+              }
+              throw authErr;
+            }
           }
         } else {
           const response = await fetch("/api/login-step2", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: formData.email, password: formData.password, otp: loginOtp }),
+            body: JSON.stringify({ email: formData.email, password: formData.password, otp: loginOtp, logId: loginLogId }),
           });
           const result = await parseJsonResponse(response);
           if (!response.ok) throw new Error(result.error || "Failed to verify code.");
@@ -645,7 +687,7 @@ export default function Login() {
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
                         <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
-                        Processing...
+                        {isSignUp ? "Creating Account..." : loginStep === 'credentials' ? "Logging in..." : "Verifying OTP..."}
                       </span>
                     ) : (
                       <span className="flex items-center justify-center gap-2">
