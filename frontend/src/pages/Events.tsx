@@ -153,7 +153,7 @@ export default function Events() {
                 <h3 className="text-3xl font-extrabold text-gray-900 mb-4">PromptWars</h3>
                 
                 <img 
-                  src="https://bwnveqipiqlnjjukicah.supabase.co/storage/v1/object/sign/project_images/promptwar.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8yZjRiZDA4ZC0wZjZkLTRhMDQtOGMzYy03MzZhNzYwMzMxNzQiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJwcm9qZWN0X2ltYWdlcy9wcm9tcHR3YXIuanBnIiwiaWF0IjoxNzgwMzkzODE2LCJleHAiOjE4MTE5Mjk4MTZ9.qPoe0GNLwj2xo2YMpxN7hTAg8rru1RPU_7dA8pUIxmk" 
+                  src="https://dqugcftwqgqwnjkdsxmk.supabase.co/storage/v1/object/public/project_images/promptwar.jpg" 
                   alt="PromptWars 2026 Banner" 
                   className="w-full rounded-2xl shadow-sm mb-6 object-cover border border-gray-100" 
                   loading="lazy"

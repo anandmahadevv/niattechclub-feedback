@@ -1319,31 +1319,31 @@ function ActivityTab() {
 
       {/* Grid of database info cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Database Info Card */}
+        {/* Platform Statistics Card */}
         <div className="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm">
           <h3 className="text-lg font-bold mb-4 text-gray-800 flex items-center gap-2">
-            <i className="fas fa-database text-red-500"></i> Supabase Integration Details
+            <i className="fas fa-server text-red-500"></i> Platform Statistics
           </h3>
           <div className="space-y-3 text-sm text-gray-600">
             <div className="flex justify-between py-2 border-b border-gray-100">
-              <span className="font-semibold">Project Endpoint:</span>
-              <span className="font-mono text-xs select-all">{import.meta.env.VITE_SUPABASE_URL || 'https://dqugcftwqgqwnjkdsxmk.supabase.co'}</span>
+              <span className="font-semibold">System Status:</span>
+              <span className="text-green-600 font-bold flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-green-500 animate-ping"></span> Operational
+              </span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-100">
-              <span className="font-semibold">Primary Auth Table:</span>
-              <span className="font-mono text-xs">public.use_auth</span>
+              <span className="font-semibold">Total Registered Users:</span>
+              <span className="font-bold text-gray-900">{usersList.length}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-100">
-              <span className="font-semibold">Log Table:</span>
-              <span className="font-mono text-xs">public.login_status</span>
-            </div>
-            <div className="flex justify-between py-2 border-b border-gray-100">
-              <span className="font-semibold">Admin Table:</span>
-              <span className="font-mono text-xs">public.admin_emails</span>
+              <span className="font-semibold">Database Administrators:</span>
+              <span className="font-bold text-gray-900">{admins.length}</span>
             </div>
             <div className="flex justify-between py-2">
-              <span className="font-semibold">Total Registered:</span>
-              <span className="font-bold text-gray-900">{usersList.length} users</span>
+              <span className="font-semibold">Last Login Activity:</span>
+              <span className="font-medium text-gray-900">
+                {logs.length > 0 ? new Date(logs[0].login_time).toLocaleTimeString() : "No activity logged"}
+              </span>
             </div>
           </div>
         </div>

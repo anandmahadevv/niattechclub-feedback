@@ -2,3 +2,7 @@ node_modules/
 .env
 .env.*
 *.local
+extract_old_users.js
+migrate_db.js
+transfer_storage.js
+recovered_users_seed.sql
