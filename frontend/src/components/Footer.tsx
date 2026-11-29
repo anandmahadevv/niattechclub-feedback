@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 export default function Footer() {
   return (
     <footer className="bg-gray-50 border-t border-gray-200 py-8 mt-auto w-full relative z-20">
@@ -10,21 +12,13 @@ export default function Footer() {
             loading="lazy"
             decoding="async"
           />
-          <div className="flex items-center gap-4">
-            <span className="text-gray-400 font-semibold text-sm">© 2026 NIAT Tech Club</span>
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <span className="text-gray-600 font-semibold text-sm">© 2026 NIAT Tech Club</span>
             <span className="text-gray-300 hidden md:inline">•</span>
-            <a href="/about" className="text-gray-400 hover:text-gray-600 font-medium text-sm transition-colors">About Us</a>
+            <Link to="/" className="text-gray-600 hover:text-gray-600 font-medium text-sm transition-colors">Home</Link>
             <span className="text-gray-300 hidden md:inline">•</span>
-            <a href="mailto:hello@niat.me" className="text-gray-400 hover:text-gray-600 font-medium text-sm transition-colors">Contact</a>
+            <a href="mailto:hello@niat.me" className="text-gray-600 hover:text-gray-600 font-medium text-sm transition-colors">Contact</a>
           </div>
-        </div>
-        <div className="flex items-center gap-6 text-gray-400 text-xl">
-          <a href="#" className="hover:text-pink-500 transition-colors" title="Instagram">
-            <i className="fab fa-instagram"></i>
-          </a>
-          <a href="#" className="hover:text-blue-700 transition-colors" title="LinkedIn">
-            <i className="fab fa-linkedin"></i>
-          </a>
         </div>
       </div>
     </footer>

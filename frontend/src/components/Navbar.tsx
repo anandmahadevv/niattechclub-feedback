@@ -43,11 +43,11 @@ export default function Navbar() {
           <div className="px-4 sm:px-5 md:px-6 h-16 md:h-16 flex items-center justify-between gap-3">
             <Link to="/" onClick={closeMenu} className="flex items-center gap-2.5 hover:opacity-90 transition-opacity z-10 min-w-0">
               <img src="/logo.png" alt="NIAT Tech Club" className="h-9 w-9 object-contain mix-blend-multiply" loading="lazy" decoding="async" />
-              <span className="font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-gray-900 via-gray-800 to-red-800 hidden sm:block text-base truncate" style={{ fontFamily: "'Outfit', sans-serif" }}>NIAT Tech Club</span>
+              <span className="font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-gray-900 via-gray-800 to-red-800 text-base truncate" style={{ fontFamily: "'Outfit', sans-serif" }}>NIAT Tech Club</span>
             </Link>
             
             {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center gap-1.5 lg:gap-2 text-sm font-medium">
+            <div className="hidden lg:flex items-center gap-1.5 lg:gap-2 text-sm font-medium">
               <NavLink to="/" className={linkClass}>
                 {({ isActive }) => (
                   <>
@@ -199,9 +199,12 @@ export default function Navbar() {
 
             {/* Mobile Menu Toggle Button */}
             <button 
-              className="md:hidden flex flex-col items-center justify-center w-10 h-10 space-y-1.5 focus:outline-none z-10"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label="Toggle Menu"
+              className="lg:hidden flex flex-col items-center justify-center w-10 h-10 space-y-1.5 shrink-0 rounded-lg focus-visible:ring-2 focus-visible:ring-red-700 z-10"
+              type="button"
+              onClick={() => setIsMobileMenuOpen((open) => !open)}
+              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-navigation"
             >
               <span className={`block w-6 h-0.5 bg-gray-800 transition-transform duration-300 ${isMobileMenuOpen ? 'rotate-45 translate-y-2' : ''}`}></span>
               <span className={`block w-6 h-0.5 bg-gray-800 transition-opacity duration-300 ${isMobileMenuOpen ? 'opacity-0' : ''}`}></span>
@@ -211,10 +214,12 @@ export default function Navbar() {
         </nav>
 
         {/* Mobile Navigation Menu */}
-        <div 
-          className={`md:hidden absolute top-[calc(100%+0.75rem)] left-0 right-0 bg-white/97 backdrop-blur-xl transition-all duration-500 overflow-hidden rounded-[1.5rem] border border-gray-200/60 shadow-2xl flex flex-col ${
+        <div
+          id="mobile-navigation"
+          inert={!isMobileMenuOpen}
+          className={`lg:hidden absolute top-[calc(100%+0.75rem)] left-0 right-0 bg-white/97 backdrop-blur-xl transition-all duration-500 overflow-hidden rounded-[1.5rem] border border-gray-200/60 shadow-2xl flex flex-col ${
             isMobileMenuOpen 
-              ? 'max-h-[70vh] p-3 opacity-100' 
+              ? 'max-h-[70dvh] overflow-y-auto overscroll-contain p-3 opacity-100'
               : 'max-h-0 p-0 opacity-0 pointer-events-none'
           }`}
         >

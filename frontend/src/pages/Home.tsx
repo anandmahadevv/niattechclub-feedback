@@ -9,13 +9,13 @@ export default function Home() {
         {/* Soft gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-b from-white via-transparent to-white pointer-events-none"></div>
 
-        <div className="mx-auto px-6 md:px-20 pt-16 pb-24 md:pt-20 md:pb-32 relative z-10 w-full">
+        <div className="mx-auto px-6 md:px-20 pt-12 pb-24 md:pt-6 md:pb-32 relative z-10 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             {/* Text Content */}
             <div className="text-center lg:text-left">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-700 font-semibold text-xs uppercase tracking-wider mb-6 border border-red-100">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                  <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                 </span>
                 2025-26 Session Active
@@ -37,7 +37,7 @@ export default function Home() {
               </h1>
 
               <p className="text-lg md:text-xl text-gray-500 leading-relaxed mb-10 max-w-2xl mx-auto lg:mx-0">
-                We are a community of passionate developers, engineers, and creators. As one of the premier <strong>NIAT student clubs</strong> at the <strong>NIAT Mangalore campus</strong>, the <strong>NIAT Tech Club</strong> invites you to learn new technologies, build impactful projects, and grow your network in <strong>NIAT Manglore</strong>.
+                We are a community of passionate developers, engineers, and creators. As one of the premier <strong>NIAT student clubs</strong> at the <strong>NIAT Mangalore campus</strong>, the <strong>NIAT Tech Club</strong> invites you to learn new technologies, build impactful projects, and grow your network in <strong>NIAT Mangalore</strong>.
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">

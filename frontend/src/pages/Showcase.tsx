@@ -247,31 +247,32 @@ export default function Showcase() {
           
           {/* Add Project Card/Button Inline in Grid */}
           <Tilt tiltMaxAngleX={4} tiltMaxAngleY={4} scale={1.02} transitionSpeed={2000} className="w-full flex">
-            <article
+            <button
+              type="button"
               onClick={openModal}
               className="project-card flex flex-col items-center justify-center p-6 border-dashed border-2 border-gray-200 bg-gray-50/30 hover:bg-gray-50 cursor-pointer shadow-sm hover:shadow-md hover:border-gray-300 group rounded-2xl transition-all w-full min-h-[280px]"
             >
-              <div className="w-12 h-12 rounded-full bg-red-50 text-red-700 flex items-center justify-center text-xl mb-3 transition-transform group-hover:scale-110">
+              <span className="w-12 h-12 rounded-full bg-red-50 text-red-700 flex items-center justify-center text-xl mb-3 transition-transform group-hover:scale-110">
                 <i className="fas fa-plus"></i>
-              </div>
-              <h3 className="text-lg font-bold text-gray-900 mb-1">Share Your Project</h3>
-              <p className="text-gray-500 text-xs text-center px-4">
+              </span>
+              <span className="text-lg font-bold text-gray-900 mb-1">Share Your Project</span>
+              <span className="text-gray-600 text-xs text-center px-4">
                 Submit your work to be featured in the tech club showcase!
-              </p>
-            </article>
+              </span>
+            </button>
           </Tilt>
         </div>
       </main>
 
       {/* Add Project Modal */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-[160] flex items-center justify-center p-4">
           {/* Backdrop */}
           <div className="absolute inset-0 bg-gray-900/40 backdrop-blur-sm" onClick={closeModal}></div>
 
           {/* Modal Content */}
-          <div className="bg-white rounded-2xl w-full max-w-lg mx-4 relative z-10 p-8 shadow-2xl transition-all">
-            <button onClick={closeModal} className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 transition-colors">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain relative z-10 p-5 sm:p-8 shadow-2xl">
+            <button type="button" aria-label="Close project form" onClick={closeModal} className="absolute top-4 right-4 text-gray-400 hover:text-gray-700 transition-colors">
               <i className="fas fa-times text-xl"></i>
             </button>
 
@@ -282,10 +283,11 @@ export default function Showcase() {
 
               <form onSubmit={submitProjectForm} className="space-y-4 text-left">
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Contributors / Authors Names</label>
+                  <label htmlFor="showcase-name" className="block text-sm font-semibold text-gray-700 mb-1">Contributors / Authors Names</label>
                   <input
                     type="text"
-                    name="name"
+                    id="showcase-name"
+                      name="name"
                     required
                     value={formData.name}
                     onChange={handleInputChange}
@@ -296,10 +298,11 @@ export default function Showcase() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Project Title</label>
+                  <label htmlFor="showcase-project_title" className="block text-sm font-semibold text-gray-700 mb-1">Project Title</label>
                   <input
                     type="text"
-                    name="project_title"
+                    id="showcase-project_title"
+                      name="project_title"
                     required
                     value={formData.project_title}
                     onChange={handleInputChange}
@@ -328,9 +331,10 @@ export default function Showcase() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Tags (Comma separated)</label>
+                    <label htmlFor="showcase-tags" className="block text-sm font-semibold text-gray-700 mb-1">Tags (Comma separated)</label>
                     <input
                       type="text"
+                      id="showcase-tags"
                       name="tags"
                       value={formData.tags}
                       onChange={handleInputChange}
@@ -340,9 +344,10 @@ export default function Showcase() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Project Link (Optional)</label>
+                    <label htmlFor="showcase-link" className="block text-sm font-semibold text-gray-700 mb-1">Project Link (Optional)</label>
                     <input
                       type="url"
+                      id="showcase-link"
                       name="link"
                       value={formData.link}
                       onChange={handleInputChange}
@@ -354,9 +359,10 @@ export default function Showcase() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-1">Preview Image (Optional)</label>
+                  <label htmlFor="showcase-image" className="block text-sm font-semibold text-gray-700 mb-1">Preview Image (Optional)</label>
                   <input
                     type="file"
+                    id="showcase-image"
                     accept="image/*"
                     onChange={handleFileChange}
                     className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none transition-all text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-red-50 file:text-red-700 hover:file:bg-red-100"
